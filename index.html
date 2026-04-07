@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מבצע שאגת החירות - אתגר הפסח</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&display=swap');
+
+        /* --- רקע סייבר טכנולוגי --- */
+        body {
+            background-color: #050505;
+            background-image: 
+                linear-gradient(rgba(0, 255, 0, 0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 0, 0.07) 1px, transparent 1px);
+            background-size: 30px 30px;
+            color: #e0e0e0; 
+            font-family: 'Rubik', sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 40px 15px;
+            min-height: 100vh;
+            overflow-x: hidden; 
+        }
+        
+        /* --- עיצוב מסך הפתיחה הקולנועי --- */
+        #introScreen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #050505;
+            color: #00ff00;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 20px;
+            box-sizing: border-box;
+            transition: opacity 1.5s ease-out;
+            text-align: center;
+        }
+        
+        .intro-line {
+            font-size: 18px;
+            margin: 10px 0;
+            opacity: 0;
+            transform: translateY(15px);
+            transition: opacity 1s ease-out, transform 1s ease-out;
+            max-width: 600px;
+            text-shadow: 0 0 5px rgba(0,255,0,0.5);
+        }
+        
+        .intro-line.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .red-text { color: #ff3333; text-shadow: 0 0 5px rgba(255,51,51,0.5); font-weight: bold; }
+        .blue-text { color: #00e5ff; text-shadow: 0 0 5px rgba(0,229,255,0.5); }
+
+        #introBtn {
+            margin-top: 40px;
+            padding: 12px 25px;
+            background: rgba(0, 255, 0, 0.1);
+            color: #00ff00;
+            border: 2px solid #00ff00;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            opacity: 0;
+            transition: 0.5s;
+            text-transform: uppercase;
+            border-radius: 5px;
+        }
+        
+        #introBtn:hover {
+            background: #00ff00;
+            color: #000;
+            box-shadow: 0 0 20px #00ff00;
+        }
+
+        /* --- עיצוב המשחק (סייבר) --- */
+        #timerDisplay {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            font-size: 24px;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            background-color: rgba(10, 10, 10, 0.9);
+            color: #ff3333; 
+            padding: 10px 20px;
+            border: 1px solid #ff3333;
+            border-radius: 5px;
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.4);
+            display: none;
+            z-index: 100;
+            transition: transform 0.2s;
+        }
+
+        .timer-penalty {
+            transform: scale(1.3);
+            color: #ff0000 !important;
+            text-shadow: 0 0 20px #ff0000 !important;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: rgba(10, 15, 25, 0.85); 
+            padding: 40px 30px;
+            border-radius: 15px;
+            border: 1px solid #00e5ff; 
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.2);
+            transition: transform 0.3s ease-out; 
+            backdrop-filter: blur(5px);
+        }
+
+        h1 { color: #ff3333; font-size: 34px; margin-bottom: 5px; text-shadow: 0 0 10px rgba(255, 51, 51, 0.6); }
+        h2 { color: #00e5ff; font-size: 26px; border-bottom: 1px solid rgba(0, 229, 255, 0.3); padding-bottom: 10px; text-shadow: 0 0 8px rgba(0, 229, 255, 0.5); }
+        h3 { color: #00ff00; }
+        p { font-size: 18px; line-height: 1.5; }
+
+        .stage { display: none; }
+        .active { display: block; animation: fadeInScale 0.6s ease-in-out; }
+
+        @keyframes fadeInScale {
+            0% { opacity: 0; transform: scale(0.95); }
+            50% { opacity: 1; transform: scale(1.02); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        input {
+            width: 80%;
+            padding: 12px;
+            margin: 15px 0;
+            font-size: 18px;
+            text-align: center;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: #00ff00;
+            font-family: 'Courier New', Courier, monospace;
+            border: 1px solid #444;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #00ff00; 
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.4); 
+            background-color: #000;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        button.game-btn {
+            background-color: rgba(0, 229, 255, 0.1); 
+            color: #00e5ff;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 10px 25px;
+            border: 1px solid #00e5ff;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+        }
+        button.game-btn:hover {
+            background-color: #00e5ff;
+            color: #000;
+            box-shadow: 0 0 20px rgba(0, 229, 255, 0.6);
+        }
+
+        button.hint-btn {
+            background-color: rgba(255, 165, 0, 0.1); 
+            color: #ffa500;
+            font-size: 14px;
+            padding: 10px 15px;
+            border: 1px dashed #ffa500;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button.hint-btn:hover {
+            background-color: rgba(255, 165, 0, 0.3);
+        }
+
+        .error { color: #ff3333; font-weight: bold; margin-top: 10px; text-shadow: 0 0 5px rgba(255, 51, 51, 0.5); }
+        .hint-text { color: #ffa500; font-weight: bold; margin-top: 10px; font-size: 16px; min-height: 24px;}
+        
+        .intercepted-message {
+            background: #0d0d0d;
+            color: #00ff00;
+            text-align: right;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 18px;
+            margin: 15px 0;
+            border: 1px dashed #00ff00;
+            box-shadow: inset 0 0 10px rgba(0, 255, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="introScreen">
+        <p class="intro-line">> חיבור לשרת 'מגן האור'... <span class="red-text">נכשל.</span></p>
+        <p class="intro-line red-text">> שגיאה קריטית: המערכת ננעלה על ידי כוח עוין.</p>
+        <p class="intro-line">> 20:00. דקה אחת ו-31 שניות לפני ליל הסדר.</p>
+        <p class="intro-line">> מלחמת 'שאגת הארי' בעיצומה. האויב מנסה לשבש את החג.</p>
+        <p class="intro-line">> מאתרים יחידת סייבר חשאית של נוער העיר...</p>
+        <p class="intro-line blue-text">> חיבור מאובטח נוצר. אתם התקווה האחרונה.</p>
+        <p class="intro-line">> המשימה: שחזור קודי הפסח ושחרור המערכת.</p>
+        <p class="intro-line">> המבצע מתחיל עכשיו.</p>
+        <button id="introBtn" onclick="closeIntro()">[ הפעל פרוטוקול התחברות ]</button>
+    </div>
+
+    <div id="timerDisplay">00:00</div>
+
+    <div class="container">
+        
+        <div id="lockedStage" class="stage">
+            <h1 style="color: #ff3333; text-shadow: 0 0 20px #ff3333; font-size: 40px;">🔒 גישה נדחתה 🔒</h1>
+            <h2 style="color: #fff; border:none;">המערכת מזהה פעילות קודמת</h2>
+            <p>זיהינו שכבר השתתפת במבצע "שאגת החירות". כל הכבוד על השתתפותך!</p>
+            <p style="color: #00e5ff; margin-top: 30px;">תודה על השתתפותכם, <br>מועצת הנוער העירונית.</p>
+        </div>
+
+        <div id="endedStage" class="stage">
+            <h1 style="color: #ff3333; text-shadow: 0 0 20px #ff3333; font-size: 40px;">⌛ המבצע הסתיים ⌛</h1>
+            <h2 style="color: #fff; border:none;">התחרות נסגרה</h2>
+            <p>הזמן שהוקצב למבצע "שאגת החירות" תם ביום רביעי, ה-15.4.26 בשעה 20:00.</p>
+            <p>האתר ננעל אוטומטית ולא ניתן להגיש פתרונות נוספים.</p>
+            <p style="color: #00ff00; margin-top: 30px;">התוצאות הסופיות מעובדות כעת ע"י מועצת הנוער. <br>נתראה בשנה הבאה!</p>
+        </div>
+
+        <div id="loginStage" class="stage active">
+            <h1 style="color: #00e5ff; text-shadow: 0 0 15px rgba(0, 229, 255, 0.8);">🛡️ מגן האור 🛡️</h1>
+            <h3>מסוף התחברות חירום</h3>
+            <p>הכניסו את פרטי הזיהוי שלכם כדי להפעיל את המערכת ולפרוץ פנימה.</p>
+            <input type="text" id="userName" placeholder="שם מלא סוכן/ת">
+            <input type="tel" id="userPhone" placeholder="מספר זיהוי (טלפון)">
+            <br>
+            <button class="game-btn" onclick="startGame()" style="margin-top: 15px;">התחל פריצה</button>
+            <p id="loginError" class="error"></p>
+        </div>
+
+        <div id="stage1" class="stage">
+            <h2>שלב 1: מכ"ם סייבר</h2>
+            <p>האויב שיבש את תמונת המכ"ם שלנו. פריט אחד חסר ובמקומו מופיע סמל חירות עתיק.</p>
+            <p style="color: #00ff00; font-family: monospace;">ביצה, מרור, חזרת, חרוסת, כרפס...</p>
+            <input type="text" id="ans1" placeholder="הקלד את התשובה">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(1, 'זרוע')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(1, 'משהו שמזכיר את היד הנטויה.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint1" class="hint-text"></p>
+            <p id="err1" class="error"></p>
+        </div>
+
+        <div id="stage2" class="stage">
+            <h2>שלב 2: קוד האביב</h2>
+            <p>שם קוד המסע הוא "חג האביב". עליך לכייל את התדר המספרי של כוחותינו.</p>
+            <p>מהו הערך של המילה <strong>אביב</strong>?</p>
+            <input type="text" id="ans2" placeholder="הכנס תדר מספרי">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(2, '15')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(2, 'חברו את המיקום של כל אות באלף-בית.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint2" class="hint-text"></p>
+            <p id="err2" class="error"></p>
+        </div>
+
+        <div id="stage3" class="stage">
+            <h2>שלב 3: 4 הודעות</h2>
+            <p>יורטו 4 הודעות המקבילות לארבעת הבנים. קח את האות הראשונה של השם של כל בן לפי הסדר בהגדה.</p>
+            <input type="text" id="ans3" placeholder="הכנס קוד בן 4 אותיות">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(3, 'חרתש')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(3, 'מתחיל בחכם ומסתיים בשאינו יודע לשאול.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint3" class="hint-text"></p>
+            <p id="err3" class="error"></p>
+        </div>
+
+        <div id="stage4" class="stage">
+            <h2>שלב 4: עשר מכות הסייבר</h2>
+            <p>האויב מנסה להפיל עלינו מכות דיגיטליות. מולך רשימה של 9 תקלות המקבילות למכות מצרים:</p>
+            <p style="color: #00ff00; font-family: monospace;">דם, צפרדע, כינים, ערוב, דבר, שחין, ברד, ארבה, מכת בכורות.</p>
+            <p>איזו מכה חסרה ברשימה?</p>
+            <input type="text" id="ans4" placeholder="שם המכה החסרה">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(4, 'חושך')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(4, 'המכה התשיעית, שבה לא ראו כלום.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint4" class="hint-text"></p>
+            <p id="err4" class="error"></p>
+        </div>
+
+        <div id="stage5" class="stage">
+            <h2>שלב 5: מרוץ נגד הזמן</h2>
+            <p>כדי שהבצק לא יחמיץ, יש לסיים את אפיית המצה תוך 18 דקות בדיוק מרגע שהמים נוגעים בקמח.</p>
+            <p>בני ישראל התחילו ללוש את הבצק בשעה <strong style="color: #ff3333;">23:42</strong> בלילה. הזמן עבר, ואם לא היו מסיימים בזמן, הבצק היה מחמיץ.</p>
+            <p>באיזו מילה מיוחדת קוראים לשעה המדויקת שבה הבצק היה הופך לחמץ?</p>
+            <input type="text" id="ans5" placeholder="הקלד את המילה">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(5, 'חצות')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(5, 'השעה שבה מתחלף היום, וגם זמן מכת בכורות.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint5" class="hint-text"></p>
+            <p id="err5" class="error"></p>
+        </div>
+
+        <div id="stage6" class="stage">
+            <h2>שלב 6: לוגיקת משמרות</h2>
+            <p>כונן הגיבוי הוחבא באחת מעמדות השמירה: צפון, דרום, מזרח, מערב. ברשותך 4 פריטים: מצה, מרור, יין, כרפס.</p>
+            <p>1. המצה נמצאת בעמדה המזרחית.</p>
+            <p>2. היין נמצא בעמדה הנגדית לה.</p>
+            <p>3. המרור אינו בעמדה הצפונית.</p>
+            <p>באיזו עמדה נמצא <strong>המרור</strong>?</p>
+            <input type="text" id="ans6" placeholder="כיוון לדוגמה: צפון">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(6, 'דרום')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(6, 'עברו על הכיוונים התפוסים או האסורים וראו מה נשאר.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint6" class="hint-text"></p>
+            <p id="err6" class="error"></p>
+        </div>
+
+        <div id="stage7" class="stage">
+            <h2>שלב 7: התשדורת המצרית</h2>
+            <p>המודיעין שלנו יירט הודעת טקסט שנשלחה בין שומרי פרעה רגע לפני קריעת ים סוף. הטקסט נראה תמים, אבל מסתתרת בו מילת קוד.</p>
+            <div class="intercepted-message">
+                יש תנועה מוזרה בים.<br>
+                צריכים לשלוח תגבורת.<br>
+                ישראל בורחים.<br>
+                אנחנו מאבדים שליטה.<br>
+                המים נבקעים לשניים!
+            </div>
+            <p>מהי מילת הקוד שמוחבאת בהודעה?</p>
+            <input type="text" id="ans7" placeholder="הקלד את המילה">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(7, 'יציאה')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(7, 'האם אתם מכירים את המושג אקרוסטיכון?')">רמז (+דקה)</button>
+            </div>
+            <p id="hint7" class="hint-text"></p>
+            <p id="err7" class="error"></p>
+        </div>
+
+        <div id="stage8" class="stage">
+            <h2>שלב 8: אחד מי יודע</h2>
+            <p>כדי לעקוף את חומת האש, יש לפתור את המשוואה המבוססת על השיר "אחד מי יודע":</p>
+            <p style="font-size: 20px;">מספר השבטים &times; מספר האמהות &minus; מספר לוחות הברית = ?</p>
+            <input type="text" id="ans8" placeholder="תשובה מספרית">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(8, '46')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(8, 'כמה שבטים היו? כפול כמה אמהות? פחות כמה לוחות ברית?')">רמז (+דקה)</button>
+            </div>
+            <p id="hint8" class="hint-text"></p>
+            <p id="err8" class="error"></p>
+        </div>
+
+        <div id="stage9" class="stage">
+            <h2>שלב 9: קוד שבירת העבדות</h2>
+            <p>עליך לחשב את הקוד הבא:</p>
+            <p>1. חשב את הערך של המילה <strong>"מצרים"</strong>.</p>
+            <p>2. חסר מהמספר שקיבלת את הערך של המילה <strong>"משה"</strong>.</p>
+            <p>3. מתוך התוצאה, חסר את מספר האמהות של עם ישראל.</p>
+            <p>המספר הסופי שקיבלת הוא הקוד לדלת!</p>
+            <input type="text" id="ans9" placeholder="הקוד הסופי">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(9, '31')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(9, 'הערך של מצרים הוא 380, ושל משה 345.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint9" class="hint-text"></p>
+            <p id="err9" class="error"></p>
+        </div>
+
+        <div id="stage10" class="stage">
+            <h2>שלב 10: פרוטוקול השחרור</h2>
+            <p>עליו מגנים שלושה אלגוריתמים המבוססים על בני ההגדה: חכם, רשע ותם.</p>
+            <p style="background: rgba(0,0,0,0.5); padding: 10px; border-left: 3px solid #00e5ff;">
+            <strong>חוקי המערכת:</strong><br>
+            החכם תמיד דובר אמת.<br>
+            הרשע תמיד משקר.<br>
+            התם תמיד נגרר ואומר שקר במקרה הזה.</p>
+            <p>מולכם 3 דלתות וירטואליות: א', ב', ג'. רק מאחורי אחת מהן נמצאת החירות. הדמויות עומדות מול דלת ואומרות:</p>
+            <p>האח בדלת א' אומר: "החירות נמצאת מאחורי דלת ב'."</p>
+            <p>האח בדלת ב' אומר: "אני הוא הרשע, והחירות לא כאן."</p>
+            <p>האח בדלת ג' אומר: "האח בדלת ב' משקר, החירות נמצאת מאחורי הדלת שלי."</p>
+            <p>באיזו דלת מסתתרת החירות?</p>
+            <input type="text" id="ans10" placeholder="הקלידו רק אות אחת: א / ב / ג">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(10, 'ג')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(10, 'אם שקרן טוען שהוא שקרן - זו בעצם אמת!')">רמז (+דקה)</button>
+            </div>
+            <p id="hint10" class="hint-text"></p>
+            <p id="err10" class="error"></p>
+        </div>
+
+        <div id="stage11" class="stage">
+            <h2>שלב 11: פרוטוקול הכוסות</h2>
+            <p>ישנם 4 שרתי גיבוי, כל אחד נקרא על שם לשון גאולה מתוך ההגדה.</p>
+            <p>מהי המילה הראשונה מתוך ארבע לשונות הגאולה?</p>
+            <input type="text" id="ans11" placeholder="הקלד את המילה">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(11, 'והוצאתי')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(11, 'הפעולה הראשונה שהשם אמר שיעשה כדי לחלץ אותנו.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint11" class="hint-text"></p>
+            <p id="err11" class="error"></p>
+        </div>
+
+        <div id="stage12" class="stage">
+            <h2>שלב 12: פיצול השרת</h2>
+            <p>במרכז המערכת יש 3 כוננים מרכזיים: כהן, לוי וישראל. הכונן האמצעי חולק לשניים כדי להצפין מידע עד לסוף המסע.</p>
+            <p>מה שם הפעולה הזו מתוך סימני הסדר?</p>
+            <input type="text" id="ans12" placeholder="הקלד את שם הפעולה">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(12, 'יחץ')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(12, 'המושג המתאר את חציית המצה האמצעית לשניים.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint12" class="hint-text"></p>
+            <p id="err12" class="error"></p>
+        </div>
+
+        <div id="stage13" class="stage">
+            <h2>שלב 13: אלגוריתם עתיק</h2>
+            <p>רבי יהודה יצר אלגוריתם כיווץ לעשר המכות בשלוש קבוצות אותיות.</p>
+            <p>מהו הערך של קבוצת האותיות הראשונה באלגוריתם (שלוש אותיות)?</p>
+            <input type="text" id="ans13" placeholder="הכנס תדר מספרי">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(13, '114')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(13, 'קבוצת האותיות הראשונה היא ד, צ, כ.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint13" class="hint-text"></p>
+            <p id="err13" class="error"></p>
+        </div>
+
+        <div id="stage14" class="stage">
+            <h2>שלב 14: גיבוי נסתר</h2>
+            <p>כונן המאסטר הוצפן והוחבא היטב בשרתי המערכת. רק בסוף אפשר לגשת אליו.</p>
+            <p>באיזה שלב (סימן) בסדר מפעילים אותו?</p>
+            <input type="text" id="ans14" placeholder="הקלד את שם השלב">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(14, 'צפון')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(14, 'השלב שבו סוף סוף אוכלים את האפיקומן שמצאנו.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint14" class="hint-text"></p>
+            <p id="err14" class="error"></p>
+        </div>
+
+        <div id="stage15" class="stage">
+            <h2>שלב 15: חומת האש</h2>
+            <p>כדי לעבור את חומת האש הבאה, עליך לחשב את הערך של הלחם שאכלו בני ישראל במצרים.</p>
+            <p>מה הערך של לחם <strong>עוני</strong>?</p>
+            <input type="text" id="ans15" placeholder="הכנס תדר מספרי">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(15, '136')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(15, 'חשבו את הערך של: ע + ו + נ + י.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint15" class="hint-text"></p>
+            <p id="err15" class="error"></p>
+        </div>
+
+        <div id="stage16" class="stage">
+            <h2>שלב 16: ניתוב נתונים</h2>
+            <p>כשהמערכת קרסה, נפתח נתיב מילוט דרך חומת המים הדיגיטלית, ממש כמו בקריעת ים סוף.</p>
+            <p>לכמה ערוצים (נתיבים) חולק הים כדי שכל משפחה תעבור בנתיב שלה?</p>
+            <input type="text" id="ans16" placeholder="הכנס מספר">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(16, '12')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(16, 'כל משפחה היא שבט.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint16" class="hint-text"></p>
+            <p id="err16" class="error"></p>
+        </div>
+
+        <div id="stage17" class="stage">
+            <h2>שלב 17: וירוס זדוני</h2>
+            <p>האויב החדיר וירוס. מנהיג המבצע שלנו השתמש בדיסק-און-קי מיוחד שבלע את הווירוס של האויב והשמיד אותו.</p>
+            <p>לאיזו חיה הפך המטה כדי לעשות זאת?</p>
+            <input type="text" id="ans17" placeholder="הקלד את שם החיה">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(17, 'נחש')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(17, 'החיה שזוחלת על גחונה.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint17" class="hint-text"></p>
+            <p id="err17" class="error"></p>
+        </div>
+
+        <div id="stage18" class="stage">
+            <h2>שלב 18: שרשרת התקיפה</h2>
+            <p>באלגוריתם ההגנה שמבוסס על השיר "חד גדיא", תוכנה אחת פוגעת בשנייה בשרשרת.</p>
+            <p>מי "הכה" את התוכנה שמוצפנת תחת השם <strong>כלב</strong>?</p>
+            <input type="text" id="ans18" placeholder="הקלד את המילה">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(18, 'מקל')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(18, 'הוא מכה את הכלב, ואז האש שורפת אותו.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint18" class="hint-text"></p>
+            <p id="err18" class="error"></p>
+        </div>
+
+        <div id="stage19" class="stage">
+            <h2>שלב 19: תזמון הפקודה</h2>
+            <p>שעון העצר של המערכת מתוכנת לפעול תמיד בחודש האביב.</p>
+            <p>מהו שמו העברי של חודש זה?</p>
+            <input type="text" id="ans19" placeholder="הקלד את שם החודש">
+            <div class="btn-group">
+                <button class="game-btn" onclick="checkAnswer(19, 'ניסן')">אמת קוד</button>
+                <button class="hint-btn" onclick="showHint(19, 'החודש שבו אנחנו חוגגים את הפסח.')">רמז (+דקה)</button>
+            </div>
+            <p id="hint19" class="hint-text"></p>
+            <p id="err19" class="error"></p>
+        </div>
+
+        <div id="stage20" class="stage">
+            <h2>שלב 20: מפתח השחרור הסופי</h2>
+            <p>אתם רגע לפני הסוף. כדי לאתחל את "מגן האור", פתרו את המשוואה הבאה:</p>
+            <p>1. קחו את מספר השנים שבני ישראל היו בגלות מצרים.</p>
+            <p>2. חלקו אותו במספר ימי חג הפסח בארץ ישראל.</p>
+            <p>3. את התוצאה הכפילו במספר המצות שמונחות על קערת הסדר.</p>
+            <p>המספר הסופי שתקבלו הוא קוד האתחול!</p>
+            <input type="text" id="ans20" placeholder="הקוד הסופי">
+            <div class="btn-group">
+                <button class="game-btn" style="background: rgba(255, 51, 51, 0.2); border-color: #ff3333; color: #ff3333;" onclick="checkFinalAnswer()">שחרר את המערכת!</button>
+                <button class="hint-btn" onclick="showHint(20, '210 שנות גלות')">רמז (+דקה)</button>
+            </div>
+            <p id="hint20" class="hint-text"></p>
+            <p id="err20" class="error"></p>
+        </div>
+
+        <div id="finishStage" class="stage">
+            <h1 style="color: #00ff00; text-shadow: 0 0 20px #00ff00;">הצלחתם! המערכת שוחררה 🎉</h1>
+            <h2>כל הכבוד הסוכן, <span id="finalName" class="blue-text"></span>!</h2>
+            <p>פרצתם את כל 20 חומות האש, הבסתם את האויב והצלתם את ליל הסדר של העיר!</p>
+            <h3 style="color: #fff; margin-top: 30px;">זמן הפריצה הכולל (כולל קנסות רמזים): <br><span id="finalTime" style="color: #ff3333; font-size: 40px; text-shadow: 0 0 10px red;"></span></h3>
+            <p style="color: #aaa; font-size: 14px; margin-top: 20px;">הנתונים הוצפנו והועברו למטה מועצת הנוער.</p>
+        </div>
+
+    </div>
+
+    <script>
+        // בדיקת נעילת מכשיר ונעילת זמן ברגע שהדף נטען
+        window.onload = function() {
+            // הגדרת דד-ליין: יום רביעי ה-15.4.26 בשעה 20:00
+            const deadline = new Date(2026, 3, 15, 20, 0, 0); // חודש 3 הוא אפריל (מתחיל מ-0)
+            const now = new Date();
+
+            // 1. בדיקה אם התחרות הסתיימה
+            if (now > deadline) {
+                document.getElementById('introScreen').style.display = 'none';
+                document.getElementById('loginStage').classList.remove('active');
+                document.getElementById('endedStage').classList.add('active');
+                return;
+            }
+
+            // 2. בדיקה אם המשתמש כבר סיים בעבר (נעילת מכשיר)
+            if (localStorage.getItem('escapeRoomCompleted') === 'true') {
+                document.getElementById('introScreen').style.display = 'none';
+                document.getElementById('loginStage').classList.remove('active');
+                document.getElementById('lockedStage').classList.add('active');
+                return;
+            }
+
+            // אם הכל תקין - הפעלת פתיחה
+            const lines = document.querySelectorAll('.intro-line');
+            let delay = 500;
+            lines.forEach((line) => {
+                setTimeout(() => { line.classList.add('show'); }, delay);
+                delay += 1500; 
+            });
+            setTimeout(() => { document.getElementById('introBtn').style.opacity = 1; }, delay + 500);
+        };
+
+        function closeIntro() {
+            const intro = document.getElementById('introScreen');
+            intro.style.opacity = 0;
+            setTimeout(() => { intro.style.display = 'none'; }, 1000);
+        }
+
+        let timerInterval;
+        let totalSeconds = 0;
+        let currentUser = "";
+        let currentPhone = "";
+        let hintUsed = Array(21).fill(false);
+
+        function updateTimer() {
+            totalSeconds++;
+            displayTimer();
+        }
+
+        function displayTimer() {
+            let minutes = Math.floor(totalSeconds / 60);
+            let seconds = totalSeconds % 60;
+            let formattedTime = String(minutes).padStart(2, '0') + ":" + String(seconds).padStart(2, '0');
+            document.getElementById('timerDisplay').innerText = formattedTime;
+        }
+
+        function startGame() {
+            let nameInput = document.getElementById('userName').value.trim();
+            let phoneInput = document.getElementById('userPhone').value.trim();
+            if (nameInput === "" || phoneInput === "") {
+                document.getElementById('loginError').innerText = "שגיאה: חובה להזין פרטי זיהוי!";
+                return;
+            }
+            currentUser = nameInput;
+            currentPhone = phoneInput;
+            document.getElementById('loginError').innerText = "";
+            document.getElementById('loginStage').classList.remove('active');
+            document.getElementById('stage1').classList.add('active');
+            document.getElementById('timerDisplay').style.display = 'block';
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function showHint(stageNum, hintText) {
+            if (!hintUsed[stageNum]) {
+                hintUsed[stageNum] = true;
+                totalSeconds += 60; 
+                displayTimer();
+                let timerEl = document.getElementById('timerDisplay');
+                timerEl.classList.add('timer-penalty');
+                setTimeout(() => { timerEl.classList.remove('timer-penalty'); }, 500);
+            }
+            document.getElementById('hint' + stageNum).innerText = "רמז: " + hintText;
+        }
+
+        function checkAnswer(stageNum, correctAnswer) {
+            let inputId = 'ans' + stageNum;
+            let errId = 'err' + stageNum;
+            let currentStageId = 'stage' + stageNum;
+            let nextStageId = 'stage' + (stageNum + 1);
+            let userAnswer = document.getElementById(inputId).value.trim();
+
+            if (stageNum === 10 && (userAnswer === "ג'" || userAnswer === "ג")) { userAnswer = correctAnswer; }
+
+            if (userAnswer === correctAnswer) {
+                document.getElementById(errId).innerText = ""; 
+                document.getElementById(currentStageId).classList.remove('active');
+                document.getElementById(nextStageId).classList.add('active');
+            } else {
+                document.getElementById(errId).innerText = "קוד שגוי. נסה שוב!";
+            }
+        }
+
+        function checkFinalAnswer() {
+            let userAnswer = document.getElementById('ans20').value.trim();
+            if (userAnswer === "90") {
+                clearInterval(timerInterval);
+                localStorage.setItem('escapeRoomCompleted', 'true');
+                let finalTimeStr = document.getElementById('timerDisplay').innerText;
+                document.getElementById('err20').innerText = "";
+                document.getElementById('stage20').classList.remove('active');
+                document.getElementById('finishStage').classList.add('active');
+                document.getElementById('finalName').innerText = currentUser;
+                document.getElementById('finalTime').innerText = finalTimeStr;
+                document.getElementById('timerDisplay').style.display = 'none';
+                let victorySound = new Audio('https://actions.google.com/sounds/v1/crowds/crowd_cheer.ogg');
+                victorySound.play();
+                sendToGoogleSheet(currentUser, currentPhone, finalTimeStr);
+            } else {
+                document.getElementById('err20').innerText = "גישה נדחתה. קוד שגוי!";
+            }
+        }
+
+        function sendToGoogleSheet(name, phone, timeStr) {
+            const formId = "1FAIpQLSf7-FJ941D6Inf0W2Jq9ZxJZl6Jca0roQFAQpmC16pFTgqhbA"; 
+            const formUrl = `https://docs.google.com/forms/d/e/${formId}/formResponse`;
+            const entryName = "entry.724874464";
+            const entryPhone = "entry.624776100";
+            const entryTime = "entry.573704027";
+            const formData = new URLSearchParams();
+            formData.append(entryName, name);
+            formData.append(entryPhone, phone);
+            formData.append(entryTime, timeStr);
+            fetch(formUrl, { method: "POST", mode: "no-cors", body: formData });
+        }
+    </script>
+</body>
+</html>
